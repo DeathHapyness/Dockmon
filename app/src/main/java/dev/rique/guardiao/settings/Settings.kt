@@ -5,7 +5,7 @@ import dev.rique.guardiao.server.Thresholds
 
 class Settings(private val prefs: SharedPreferences) {
     var glancesUrl: String
-        get() = prefs.getString("glancesUrl", null) ?: "http://192.168.15.6:61208"
+        get() = prefs.getString("glancesUrl", null) ?: "http://192.168.15.32:61208"
         set(v) = prefs.edit().putString("glancesUrl", v).apply()
 
     var cpuPercent: Double

@@ -200,12 +200,19 @@ class MainActivity : Activity() {
         lastTouchMs = System.currentTimeMillis()
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN ->
-                if (ev.x < CORNER_PX && ev.y < CORNER_PX) handler.postDelayed(openSettings, CORNER_HOLD_MS)
+                if (inCorner(ev)) handler.postDelayed(openSettings, CORNER_HOLD_MS)
             MotionEvent.ACTION_MOVE ->
-                if (ev.x >= CORNER_PX || ev.y >= CORNER_PX) handler.removeCallbacks(openSettings)
+                if (!inCorner(ev)) handler.removeCallbacks(openSettings)
+            MotionEvent.ACTION_POINTER_DOWN -> handler.removeCallbacks(openSettings)
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> handler.removeCallbacks(openSettings)
         }
         return super.dispatchTouchEvent(ev)
+    }
+
+    private fun inCorner(ev: MotionEvent): Boolean {
+        val metrics = resources.displayMetrics
+        val size = minOf(metrics.widthPixels, metrics.heightPixels) * CORNER_FRACTION
+        return ev.x < size && ev.y < size
     }
 
     private companion object {
@@ -213,7 +220,7 @@ class MainActivity : Activity() {
         const val PAGE_FACE = 1
         const val PAGE_MUSIC = 2
         const val EXTRA_REFRESH_TOKEN = "spotifyRefreshToken"
-        const val CORNER_PX = 120f
-        const val CORNER_HOLD_MS = 5_000L
+        const val CORNER_FRACTION = 0.3f
+        const val CORNER_HOLD_MS = 2_000L
     }
 }

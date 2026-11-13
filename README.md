@@ -99,7 +99,7 @@ Requisitos: JDK 21, Android SDK (API 35) e um servidor com Glances acessível na
    ```sh
    ./device/provisionar.sh adb
    ```
-4. **Configurar:** segure o canto superior esquerdo da tela por 5 s para abrir as configurações. Ali ficam a URL do Glances, os limites de alerta e o brilho.
+4. **Configurar:** segure o canto superior esquerdo da tela por 2 s para abrir as configurações. Ali ficam a URL do Glances, os limites de alerta e o brilho.
 5. **Spotify (opcional):**
    1. Crie um app em <https://developer.spotify.com/dashboard> com o redirect `http://127.0.0.1:8888/callback`.
    2. Coloque o Client ID nas configurações.

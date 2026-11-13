@@ -10,7 +10,7 @@ class SettingsTest {
     @Test
     fun settings_defaults_and_roundtrip() {
         val s = Settings(FakePrefs())
-        assertEquals("http://192.168.15.6:61208", s.glancesUrl)
+        assertEquals("http://192.168.15.32:61208", s.glancesUrl)
         assertEquals(85.0, s.cpuPercent, 0.0)
         assertEquals(90.0, s.diskPercent, 0.0)
         assertEquals(80.0, s.defaultTempC, 0.0)

@@ -21,7 +21,7 @@ O Moto C Plus funciona como um display dedicado. São três telas: o painel do s
 - **Arrastar para a direita (painel):** CPU, RAM, disco e temperatura, gráfico da CPU na última hora, tempo ligado e a lista de containers, com os que têm problema primeiro (vermelho = fora, âmbar = não está bem). Embaixo fica a escolha de **tema**: a cor vale para o rosto, a música e o painel.
 - **Arrastar para a esquerda (música):** tela de música com capa e botões ⏮ ⏯ ⏭. As barras estilo cava simulam um ritmo próprio de cada música enquanto ela toca e param no pause. Elas não seguem a batida real, porque o áudio fica no fone do PC. Depois de 60 s sem toque, qualquer tela volta para o rosto.
 - **Desligar:** segure o botão de ligar e toque em "Desligar". Ao ligar, ele volta direto para o rosto.
-- **Configurações escondidas:** segure o **canto superior esquerdo por 5 s**. Ali ficam a URL do Glances, os limites de CPU, disco e temperatura, o brilho e o botão "Sair do modo kiosk".
+- **Configurações escondidas:** segure o **canto superior esquerdo por 2 s**. Ali ficam a URL do Glances, os limites de CPU, disco e temperatura, o brilho e o botão "Sair do modo kiosk".
 
 ## Pelo PC (com o celular no USB)
 
