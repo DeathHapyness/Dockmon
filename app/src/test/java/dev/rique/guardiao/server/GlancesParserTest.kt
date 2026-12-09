@@ -57,4 +57,21 @@ class GlancesParserTest {
         assertEquals("3 days, 4:01:00", GlancesParser.uptime("\"3 days, 4:01:00\""))
         assertNull(GlancesParser.uptime("{}"))
     }
+
+    @Test
+    fun v5_wraps_lists_in_data() {
+        val c = GlancesParser.containers("""{"data":[{"name":"n8n","status":"running","cpu_percent":1.5,"memory_usage":100}],"time_since_update":2.1}""")!!
+        assertEquals(ContainerInfo("n8n", "running", 1.5, 100L, ""), c[0])
+        assertEquals(listOf(FsInfo("/", 21.0)), GlancesParser.fs("""{"data":[{"mnt_point":"/","percent":21.0}],"_key":"mnt_point"}"""))
+        val s = GlancesParser.sensors("""{"data":[{"label":"Core (mean)","unit":"C","value":35,"warning":74,"critical":94,"type":"temperature_core"}]}""")!!
+        assertEquals(SensorInfo("Core (mean)", 35.0, 74.0, 94.0), s[0])
+        assertNull(GlancesParser.containers("""{"detail":"Not Found"}"""))
+    }
+
+    @Test
+    fun v5_uptime_is_seconds_object() {
+        assertEquals("2 days, 2:23:04", GlancesParser.uptime("""{"seconds":181384,"time_since_update":2.0}"""))
+        assertEquals("1 day, 0:00:05", GlancesParser.uptime("""{"seconds":86405}"""))
+        assertEquals("0:10:24", GlancesParser.uptime("""{"seconds":624}"""))
+    }
 }

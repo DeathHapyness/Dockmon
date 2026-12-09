@@ -23,9 +23,26 @@ object GlancesParser {
     }
 
     fun uptime(json: String): String? = try {
-        JSONTokener(json).nextValue() as? String
+        when (val v = JSONTokener(json).nextValue()) {
+            is String -> v
+            is JSONObject -> if (v.has("seconds")) formatUptime(v.getLong("seconds")) else null
+            else -> null
+        }
     } catch (e: JSONException) {
         null
+    }
+
+    private fun formatUptime(total: Long): String {
+        val days = total / 86400
+        val h = total % 86400 / 3600
+        val m = total % 3600 / 60
+        val s = total % 60
+        val clock = "%d:%02d:%02d".format(h, m, s)
+        return when (days) {
+            0L -> clock
+            1L -> "1 day, $clock"
+            else -> "$days days, $clock"
+        }
     }
 
     fun cpu(json: String): Double? = try {
@@ -47,7 +64,12 @@ object GlancesParser {
         if (isNull(key) || !has(key)) null else optDouble(key).takeUnless { it.isNaN() }
 
     private fun <T> array(json: String, map: (JSONObject) -> T?): List<T>? = try {
-        val a = JSONArray(json)
+        val root = JSONTokener(json).nextValue()
+        val a = when (root) {
+            is JSONArray -> root
+            is JSONObject -> root.getJSONArray("data")
+            else -> throw JSONException("not a list")
+        }
         (0 until a.length()).mapNotNull { map(a.getJSONObject(it)) }
     } catch (e: JSONException) {
         null

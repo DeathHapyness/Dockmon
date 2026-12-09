@@ -63,7 +63,7 @@ Ele fala quando acontece algo com um container ou com o hardware, quando você t
 
 ## Como funciona
 
-- **Servidor:** o app lê a API do [Glances](https://github.com/nicolargo/glances) (`/api/4`) a cada 5 s. Nada precisa ser instalado no servidor além do Glances.
+- **Servidor:** o app lê a API do [Glances](https://github.com/nicolargo/glances) (`/api/5`, com fallback para `/api/4`) a cada 5 s. Nada precisa ser instalado no servidor além do Glances.
 - **Música:** a API Web do Spotify com login PKCE, feito uma vez pelo PC. A música toca no PC e o celular só mostra e controla. As barras são simuladas a partir do andamento de cada faixa, porque o Spotify não fornece a análise de áudio para apps novos.
 - **Modo dedicado:** o app é *Device Owner*. Usa lock task, desativa a barra de status e o bloqueio de tela e se define como HOME. 82 apps de fábrica foram desativados (lista em `device/apps-desativados.txt`).
 - **Leve de propósito:** Kotlin puro com Canvas, sem Compose, coroutines ou bibliotecas de rede. Ocupa cerca de 15 MB de RAM e desenha a uns 13 fps quando está parado.
