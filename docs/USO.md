@@ -19,7 +19,7 @@ O Moto C Plus funciona como um display dedicado. São três telas: o painel do s
     - tarde (12h–18h): vai ficando cansado, com sono cada vez mais frequente;
     - noite (18h–6h): calmo, olhos tranquilos e poucas manias.
 - **Arrastar para a direita (painel):** CPU, RAM, disco e temperatura, gráfico da CPU na última hora, tempo ligado e a lista de containers, com os que têm problema primeiro (vermelho = fora, âmbar = não está bem). Embaixo fica a escolha de **tema**: a cor vale para o rosto, a música e o painel.
-- **Arrastar para a esquerda (música):** tela de música com capa e botões ⏮ ⏯ ⏭. As barras estilo cava simulam um ritmo próprio de cada música enquanto ela toca e param no pause. Elas não seguem a batida real, porque o áudio fica no fone do PC. Depois de 60 s sem toque, qualquer tela volta para o rosto.
+- **Arrastar para a esquerda (música):** tela de música com capa e botões ⏮ ⏯ ⏭. Embaixo, dois cards mostram a música anterior e a próxima; tocar num deles pula para ela. Os botões de volume do celular mudam o volume do Spotify no PC. **Puxar para cima** abre a grade com os álbuns ouvidos há pouco: tocar numa capa toca o álbum, e puxar para baixo no topo fecha. Depois de 60 s sem toque, qualquer tela volta para o rosto.
 - **Desligar:** segure o botão de ligar e toque em "Desligar". Ao ligar, ele volta direto para o rosto.
 - **Configurações escondidas:** segure o **canto superior esquerdo por 2 s**. Ali ficam a URL do Glances, os limites de CPU, disco e temperatura, o brilho e o botão "Sair do modo kiosk".
 
@@ -42,4 +42,3 @@ O app de desenvolvedor do Spotify precisa ter `http://127.0.0.1:8888/callback` c
 
 - O logo e a animação de boot da Motorola continuam aparecendo, porque o bootloader está bloqueado.
 - O Glances roda em container, então só enxerga o disco do sistema. Para ver outros discos, monte `-v /:/rootfs:ro` nele.
-- As barras são simuladas: o Spotify não fornece mais a análise de batida para apps novos e o celular não ouve o fone.

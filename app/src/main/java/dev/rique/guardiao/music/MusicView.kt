@@ -17,15 +17,12 @@ import dev.rique.guardiao.ui.Themes
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
+import kotlin.math.abs
 import kotlin.math.min
 
 class MusicView(context: Context) : View(context) {
     var onControl: ((String) -> Unit)? = null
-    var bars = FloatArray(24)
-        set(v) {
-            field = v
-            postInvalidateOnAnimation()
-        }
+    var onSwipeUp: (() -> Unit)? = null
 
     private var result: PlayResult = PlayResult.Nothing
     private var cover: Bitmap? = null
@@ -34,7 +31,11 @@ class MusicView(context: Context) : View(context) {
     private val dp = resources.displayMetrics.density
     private fun sp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, resources.displayMetrics)
 
-    private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF16161B.toInt() }
+    private val cardCoverPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val cardTitle = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); textSize = sp(15f); isFakeBoldText = true }
+    private val cardArtist = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x99FFFFFF.toInt(); textSize = sp(12f) }
+    private val cardLabel = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { textSize = sp(11f); isFakeBoldText = true }
     private val placeholder = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF16161B.toInt() }
     private val coverPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt(); textSize = sp(22f); isFakeBoldText = true }
@@ -43,7 +44,7 @@ class MusicView(context: Context) : View(context) {
     var theme: Theme = Themes.all[0]
         set(v) {
             field = v
-            barPaint.color = (v.glow and 0x00FFFFFF) or 0x40000000
+            cardLabel.color = v.core
             iconPaint.color = v.core
             invalidate()
         }
@@ -57,9 +58,26 @@ class MusicView(context: Context) : View(context) {
     private val shaderMatrix = Matrix()
     private val icon = Path()
     private val buttons = Array(3) { RectF() }
+    private val cards = Array(2) { RectF() }
+    private var prevCard: NeighborCard? = null
+    private var nextCard: NeighborCard? = null
+    private val clip = Path()
+    private var downX = 0f
+    private var downY = 0f
+    private var swiped = false
+
+    fun showNeighbors(prev: NeighborCard?, next: NeighborCard?) {
+        prevCard = prev
+        nextCard = next
+        invalidate()
+    }
 
     fun show(r: PlayResult, cover: Bitmap?) {
         result = r
+        if (r !is PlayResult.Playing) {
+            prevCard = null
+            nextCard = null
+        }
         if (cover !== this.cover) {
             this.cover = cover
             coverPaint.shader = cover?.let { BitmapShader(it, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
@@ -72,9 +90,9 @@ class MusicView(context: Context) : View(context) {
         val h = height.toFloat()
         canvas.drawColor(background)
 
-        val size = min(h * 0.62f, 300 * dp)
+        val size = min(h * 0.5f, 300 * dp)
         val left = w * 0.12f
-        val top = (h - size) / 2f
+        val top = h * 0.07f
         coverRect.set(left, top, left + size, top + size)
         val r = 12 * dp
         val bmp = cover
@@ -102,7 +120,13 @@ class MusicView(context: Context) : View(context) {
             if (i == 1) canvas.drawCircle(cx, cy, btn / 2, ringPaint)
             drawIcon(canvas, i, cx, cy, btn * 0.22f, playing)
         }
-        drawBars(canvas, w, h)
+
+        val cardTop = h * 0.74f
+        val cardBottom = h * 0.95f
+        cards[0].set(w * 0.06f, cardTop, w * 0.49f, cardBottom)
+        cards[1].set(w * 0.51f, cardTop, w * 0.94f, cardBottom)
+        drawCard(canvas, cards[0], prevCard, "ANTERIOR")
+        drawCard(canvas, cards[1], nextCard, "PRÓXIMA")
     }
 
     private fun texts(): Pair<String, String> = when (val r = result) {
@@ -116,15 +140,28 @@ class MusicView(context: Context) : View(context) {
     private fun ellipsize(s: String, p: TextPaint, width: Float) =
         TextUtils.ellipsize(s, p, width.coerceAtLeast(1f), TextUtils.TruncateAt.END).toString()
 
-    private fun drawBars(canvas: Canvas, w: Float, h: Float) {
-        val n = bars.size
-        val slot = w / n
-        val bw = slot * 0.6f
-        for (i in 0 until n) {
-            val bh = (bars[i].coerceIn(0f, 1f) * h * 0.8f).coerceAtLeast(2 * dp)
-            val x = i * slot + (slot - bw) / 2
-            canvas.drawRect(x, h - bh, x + bw, h, barPaint)
+    private fun drawCard(canvas: Canvas, r: RectF, card: NeighborCard?, label: String) {
+        if (card == null) return
+        val radius = 12 * dp
+        canvas.drawRoundRect(r, radius, radius, cardPaint)
+        val pad = 8 * dp
+        val side = r.height() - 2 * pad
+        var textX = r.left + pad
+        val bmp = card.cover
+        if (bmp != null) {
+            val dst = RectF(r.left + pad, r.top + pad, r.left + pad + side, r.top + pad + side)
+            clip.rewind()
+            clip.addRoundRect(dst, 8 * dp, 8 * dp, Path.Direction.CW)
+            canvas.save()
+            canvas.clipPath(clip)
+            canvas.drawBitmap(bmp, null, dst, cardCoverPaint)
+            canvas.restore()
+            textX = dst.right + pad * 1.5f
         }
+        val textW = r.right - pad - textX
+        canvas.drawText(label, textX, r.top + r.height() * 0.30f, cardLabel)
+        canvas.drawText(ellipsize(card.track.title, cardTitle, textW), textX, r.top + r.height() * 0.58f, cardTitle)
+        canvas.drawText(ellipsize(card.track.artist, cardArtist, textW), textX, r.top + r.height() * 0.82f, cardArtist)
     }
 
     private fun drawIcon(canvas: Canvas, i: Int, cx: Float, cy: Float, s: Float, playing: Boolean) {
@@ -158,8 +195,26 @@ class MusicView(context: Context) : View(context) {
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
-        if (e.actionMasked == MotionEvent.ACTION_DOWN) return true
-        if (e.actionMasked != MotionEvent.ACTION_UP) return false
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = e.x
+                downY = e.y
+                swiped = false
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dy = downY - e.y
+                if (!swiped && dy > 48 * dp && dy > abs(e.x - downX)) {
+                    swiped = true
+                    onSwipeUp?.invoke()
+                }
+                return true
+            }
+        }
+        if (e.actionMasked != MotionEvent.ACTION_UP || swiped) return false
+        val card = cards.indexOfFirst { it.contains(e.x, e.y) }
+        if (card == 0 && prevCard != null) { onControl?.invoke("previous"); return true }
+        if (card == 1 && nextCard != null) { onControl?.invoke("next"); return true }
         val i = buttons.indexOfFirst { it.contains(e.x, e.y) }
         when (i) {
             0 -> onControl?.invoke("previous")

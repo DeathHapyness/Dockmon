@@ -11,7 +11,7 @@ import urllib.request
 
 CLIENT_ID = "fd9157f81f6f4468b6e5b6875418abf5"
 REDIRECT = "http://127.0.0.1:8888/callback"
-SCOPES = "user-read-currently-playing user-read-playback-state user-modify-playback-state"
+SCOPES = "user-read-currently-playing user-read-playback-state user-modify-playback-state user-read-recently-played"
 ADB = sys.argv[1] if len(sys.argv) > 1 else "adb"
 
 verifier = secrets.token_urlsafe(48)[:64]

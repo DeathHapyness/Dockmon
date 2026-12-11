@@ -9,15 +9,16 @@ import android.content.IntentFilter
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 import dev.rique.guardiao.face.FaceView
 import dev.rique.guardiao.kiosk.Kiosk
 import dev.rique.guardiao.mood.MoodEngine
+import dev.rique.guardiao.music.AlbumGridView
+import dev.rique.guardiao.music.AlbumsResult
 import dev.rique.guardiao.music.PlayResult
-import dev.rique.guardiao.music.Rhythm
 import dev.rique.guardiao.music.MusicPoller
 import dev.rique.guardiao.music.MusicView
 import dev.rique.guardiao.server.EventDetector
@@ -44,15 +45,7 @@ class MainActivity : Activity() {
     private lateinit var poller: ServerPoller
     private lateinit var music: MusicView
     private lateinit var musicPoller: MusicPoller
-    private val rhythm = Rhythm()
-    private var nowPlaying: PlayResult = PlayResult.Nothing
-    private val barsFrame = object : Runnable {
-        override fun run() {
-            val np = (nowPlaying as? PlayResult.Playing)?.np
-            music.bars = rhythm.frame(SystemClock.uptimeMillis(), np?.isPlaying == true, np?.title.orEmpty())
-            handler.postDelayed(this, 33)
-        }
-    }
+    private lateinit var albums: AlbumGridView
     private val detector = EventDetector()
     private val mood = MoodEngine(Random())
     private var lastTouchMs = 0L
@@ -88,10 +81,24 @@ class MainActivity : Activity() {
         }
         music = MusicView(this)
         musicPoller = MusicPoller(settings) { r, cover ->
-            nowPlaying = r
             music.show(r, cover)
         }
+        musicPoller.onNeighbors = { prev, next -> music.showNeighbors(prev, next) }
         music.onControl = { musicPoller.control(it) }
+        albums = AlbumGridView(this).apply {
+            visibility = View.GONE
+            onClose = { closeAlbums() }
+            onOpenAlbum = { album ->
+                musicPoller.loadTracks(album.uri) { list ->
+                    if (list == null) albums.showMessage("sem internet") else albums.showTracks(album, list)
+                }
+            }
+            onPlay = { album, track ->
+                musicPoller.playAlbum(album.uri, track?.uri)
+                closeAlbums()
+            }
+        }
+        music.onSwipeUp = { openAlbums() }
         panel = PanelView(this)
         panel.onThemePicked = {
             settings.theme = it.id
@@ -106,6 +113,7 @@ class MainActivity : Activity() {
                 musicSinceMs = now
                 startMusic()
             } else {
+                closeAlbums(animate = false)
                 if (musicSinceMs > 0) mood.onBackFromMusic(now - musicSinceMs, now)
                 musicSinceMs = 0
                 stopMusic()
@@ -115,6 +123,7 @@ class MainActivity : Activity() {
         badge = BatteryBadge(this)
         setContentView(FrameLayout(this).apply {
             addView(pages)
+            addView(albums)
             addView(badge)
         })
 
@@ -143,15 +152,42 @@ class MainActivity : Activity() {
         readToken(intent)
     }
 
+    private fun openAlbums() {
+        if (albums.visibility == View.VISIBLE) return
+        albums.showLoading()
+        albums.visibility = View.VISIBLE
+        albums.translationY = pages.height.toFloat()
+        albums.animate().translationY(0f).setDuration(250).start()
+        musicPoller.loadAlbums(
+            onAlbums = { r ->
+                when (r) {
+                    is AlbumsResult.Ok -> albums.showAlbums(r.albums)
+                    is AlbumsResult.Failed -> albums.showMessage(
+                        if (r.error == PlayResult.AuthError) "refaça o login do Spotify" else "sem internet",
+                    )
+                }
+            },
+            onCover = { uri, bmp -> albums.setCover(uri, bmp) },
+        )
+    }
+
+    private fun closeAlbums(animate: Boolean = true) {
+        if (albums.visibility != View.VISIBLE) return
+        albums.animate().cancel()
+        if (animate) {
+            albums.animate().translationY(pages.height.toFloat()).setDuration(250)
+                .withEndAction { albums.visibility = View.GONE }.start()
+        } else {
+            albums.visibility = View.GONE
+        }
+    }
+
     private fun startMusic() {
         musicPoller.start()
-        handler.removeCallbacks(barsFrame)
-        handler.post(barsFrame)
     }
 
     private fun stopMusic() {
         musicPoller.stop()
-        handler.removeCallbacks(barsFrame)
     }
 
     private fun problems(now: Long): List<Problem> =
@@ -171,6 +207,7 @@ class MainActivity : Activity() {
     private fun applyTheme(t: Theme) {
         face.theme = t
         music.theme = t
+        albums.theme = t
         panel.theme = t
     }
 
@@ -181,6 +218,7 @@ class MainActivity : Activity() {
     override fun onStop() {
         runCatching { unregisterReceiver(batteryReceiver) }
         poller.stop()
+        closeAlbums(animate = false)
         stopMusic()
         handler.removeCallbacks(tick)
         handler.removeCallbacks(openSettings)
@@ -190,6 +228,15 @@ class MainActivity : Activity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) Kiosk.apply(this, brightness())
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (pages.page == PAGE_MUSIC && (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            lastTouchMs = System.currentTimeMillis()
+            musicPoller.volumeStep(if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) VOLUME_STEP else -VOLUME_STEP)
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
     }
 
     @Deprecated("Back does nothing on a dedicated device")
@@ -217,6 +264,7 @@ class MainActivity : Activity() {
 
     private companion object {
         const val RETURN_MS = 60_000L
+        const val VOLUME_STEP = 5
         const val PAGE_FACE = 1
         const val PAGE_MUSIC = 2
         const val EXTRA_REFRESH_TOKEN = "spotifyRefreshToken"

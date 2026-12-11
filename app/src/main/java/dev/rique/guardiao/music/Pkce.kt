@@ -7,7 +7,7 @@ import java.security.SecureRandom
 object Pkce {
     private const val ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
     private const val B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
-    const val SCOPES = "user-read-currently-playing user-read-playback-state user-modify-playback-state"
+    const val SCOPES = "user-read-currently-playing user-read-playback-state user-modify-playback-state user-read-recently-played"
 
     fun verifier(random: SecureRandom): String =
         String(CharArray(64) { ALPHABET[random.nextInt(ALPHABET.length)] })

@@ -20,23 +20,61 @@ class SpotifyApi(private val settings: Settings) {
     fun next() = control("POST", "me/player/next")
     fun previous() = control("POST", "me/player/previous")
 
-    private fun control(method: String, path: String): PlayResult? {
-        val r = call(method, path) ?: return PlayResult.NetError
+    fun recentAlbums(): AlbumsResult {
+        val r = call("GET", "me/player/recently-played?limit=50") ?: return AlbumsResult.Failed(PlayResult.NetError)
+        return SpotifyParser.recentAlbums(r.first, r.second)
+    }
+
+    fun nextTrack(): Neighbor? {
+        val r = call("GET", "me/player/queue") ?: return null
+        return SpotifyParser.nextTrack(r.first, r.second)
+    }
+
+    fun previousTrack(currentId: String): Neighbor? {
+        val r = call("GET", "me/player/recently-played?limit=10") ?: return null
+        return SpotifyParser.previousTrack(r.first, r.second, currentId)
+    }
+
+    fun albumTracks(albumUri: String): List<AlbumTrack>? {
+        val id = albumUri.substringAfterLast(':')
+        val r = call("GET", "albums/${Pkce.enc(id)}/tracks?limit=50") ?: return null
+        return SpotifyParser.albumTracks(r.first, r.second)
+    }
+
+    /** Plays the album from the start, or from [trackUri] when given. */
+    fun playAlbum(uri: String, trackUri: String? = null): PlayResult? {
+        val body = JSONObject().put("context_uri", uri)
+        if (trackUri != null) body.put("offset", JSONObject().put("uri", trackUri))
+        return control("PUT", "me/player/play", body.toString())
+    }
+
+    fun volume(): Int? {
+        val r = call("GET", "me/player") ?: return null
+        return SpotifyParser.volume(r.first, r.second)
+    }
+
+    fun setVolume(percent: Int) = control("PUT", "me/player/volume?volume_percent=${percent.coerceIn(0, 100)}")
+
+    private fun control(method: String, path: String, body: String? = null): PlayResult? {
+        val r = call(method, path, body) ?: return PlayResult.NetError
         return SpotifyParser.control(r.first)
     }
 
-    private fun call(method: String, path: String): Pair<Int, String?>? {
+    private fun call(method: String, path: String, body: String? = null): Pair<Int, String?>? {
         if (accessToken == null && !refresh()) return 401 to null
-        var r = request(method, path) ?: return null
-        if (r.first == 401 && refresh()) r = request(method, path) ?: return null
+        var r = request(method, path, body) ?: return null
+        if (r.first == 401 && refresh()) r = request(method, path, body) ?: return null
         return r
     }
 
-    private fun request(method: String, path: String): Pair<Int, String?>? = http(method, "https://api.spotify.com/v1/$path") {
+    private fun request(method: String, path: String, body: String?): Pair<Int, String?>? = http(method, "https://api.spotify.com/v1/$path") {
         setRequestProperty("Authorization", "Bearer $accessToken")
         if (method != "GET") {
             doOutput = true
-            setFixedLengthStreamingMode(0)
+            val bytes = body?.toByteArray() ?: ByteArray(0)
+            if (body != null) setRequestProperty("Content-Type", "application/json")
+            setFixedLengthStreamingMode(bytes.size)
+            if (bytes.isNotEmpty()) outputStream.use { it.write(bytes) }
         }
     }
 

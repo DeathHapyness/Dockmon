@@ -18,7 +18,7 @@ Ele não é um pet para cuidar. O usuário não alimenta, não faz carinho e nã
   - CPU alta, disco quase cheio, temperatura alta: expressões de desconforto (bravo, assustado, dramático, conforme o caso).
   - Tudo bem: contente, calmo.
 - Vida própria: comportamentos aleatórios sem motivo (olhar para os lados, piscar, se mexer, bocejar, ficar curioso, observar). Quanto mais estável o servidor, mais relaxado. Com problema ativo, as manias param e ele fica focado no problema.
-- Tela de música (arrastar para o lado): capa, título, artista e botões de voltar, pausar/tocar e pular. Ao fundo, barras estilo cava.
+- Tela de música (arrastar para o lado): capa, título, artista e botões de voltar, pausar/tocar e pular. Embaixo, dois cards com a música anterior e a próxima.
 - Leveza máxima no aparelho de 900 MB de RAM.
 
 ## Não-objetivos

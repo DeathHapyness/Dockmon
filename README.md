@@ -16,7 +16,7 @@ Arrastando para os lados:
 
 | ← Painel | Clanker (início) | Música → |
 |---|---|---|
-| CPU, RAM, disco e temperatura, gráfico da CPU na última hora, tempo ligado, lista dos containers com os problemáticos primeiro, escolha de tema | o rosto, que reage ao servidor e à hora do dia | o que toca no Spotify: capa, ⏮ ⏯ ⏭ e barras estilo cava |
+| CPU, RAM, disco e temperatura, gráfico da CPU na última hora, tempo ligado, lista dos containers com os problemáticos primeiro, escolha de tema | o rosto, que reage ao servidor e à hora do dia | o que toca no Spotify: capa, ⏮ ⏯ ⏭, cards da música anterior e da próxima, volume pelos botões e grade de álbuns recentes (puxe para cima) |
 
 Depois de 60 s sem toque, qualquer tela volta para o Clanker.
 
@@ -64,7 +64,7 @@ Ele fala quando acontece algo com um container ou com o hardware, quando você t
 ## Como funciona
 
 - **Servidor:** o app lê a API do [Glances](https://github.com/nicolargo/glances) (`/api/5`, com fallback para `/api/4`) a cada 5 s. Nada precisa ser instalado no servidor além do Glances.
-- **Música:** a API Web do Spotify com login PKCE, feito uma vez pelo PC. A música toca no PC e o celular só mostra e controla. As barras são simuladas a partir do andamento de cada faixa, porque o Spotify não fornece a análise de áudio para apps novos.
+- **Música:** a API Web do Spotify com login PKCE, feito uma vez pelo PC. A música toca no PC e o celular só mostra e controla.
 - **Modo dedicado:** o app é *Device Owner*. Usa lock task, desativa a barra de status e o bloqueio de tela e se define como HOME. 82 apps de fábrica foram desativados (lista em `device/apps-desativados.txt`).
 - **Leve de propósito:** Kotlin puro com Canvas, sem Compose, coroutines ou bibliotecas de rede. Ocupa cerca de 15 MB de RAM e desenha a uns 13 fps quando está parado.
 
@@ -74,7 +74,7 @@ app/src/main/java/dev/rique/guardiao/
 ├── mood/      motor de humor e ciclo do dia
 ├── server/    cliente e parser do Glances, detector de eventos
 ├── panel/     painel do servidor
-├── music/     Spotify (PKCE, API, poller), tela e ritmo das barras
+├── music/     Spotify (PKCE, API, poller), tela, cards e grade de álbuns
 ├── ui/        paginação por arraste e temas
 ├── settings/  preferências e tela de configuração escondida
 └── kiosk/     modo dedicado (Device Owner)
