@@ -1,14 +1,17 @@
 package dev.rique.guardiao.kiosk
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.BatteryManager
 import android.provider.Settings
 import android.view.View
 import android.view.WindowManager
+import dev.rique.guardiao.MainActivity
 
 object Kiosk {
     private fun dpm(ctx: Context) = ctx.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
@@ -28,16 +31,20 @@ object Kiosk {
         if (!isOwner(activity)) return
         val dpm = dpm(activity)
         val admin = admin(activity)
-        // Sem trava: o usuário pode sair para outras telas e o app não o puxa de volta.
-        runCatching { activity.stopLockTask() }
-        dpm.setLockTaskPackages(admin, emptyArray())
-        dpm.clearPackagePersistentPreferredActivities(admin, activity.packageName)
-        dpm.setStatusBarDisabled(admin, false)
-        dpm.setKeyguardDisabled(admin, false)
+        dpm.setLockTaskPackages(admin, arrayOf(activity.packageName))
+        dpm.setStatusBarDisabled(admin, true)
+        dpm.setKeyguardDisabled(admin, true)
         dpm.setGlobalSetting(
             admin, Settings.Global.STAY_ON_WHILE_PLUGGED_IN,
             (BatteryManager.BATTERY_PLUGGED_AC or BatteryManager.BATTERY_PLUGGED_USB or BatteryManager.BATTERY_PLUGGED_WIRELESS).toString(),
         )
+        val home = IntentFilter(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_HOME)
+            addCategory(Intent.CATEGORY_DEFAULT)
+        }
+        dpm.addPersistentPreferredActivity(admin, home, ComponentName(activity, MainActivity::class.java))
+        val am = activity.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        if (am.lockTaskModeState == ActivityManager.LOCK_TASK_MODE_NONE) activity.startLockTask()
     }
 
     fun exit(activity: Activity) {

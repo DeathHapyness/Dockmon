@@ -48,7 +48,6 @@ class MainActivity : Activity() {
     private lateinit var albums: AlbumGridView
     private val detector = EventDetector()
     private val mood = MoodEngine(Random())
-    private var lastTouchMs = 0L
     private var musicSinceMs = 0L
     private lateinit var badge: BatteryBadge
     private var battery: PhoneBattery? = null
@@ -60,7 +59,6 @@ class MainActivity : Activity() {
         override fun run() {
             val now = System.currentTimeMillis()
             face.update(mood.state(problems(now), now))
-            if (pages.page != PAGE_FACE && now - lastTouchMs > RETURN_MS) pages.showPage(PAGE_FACE)
             handler.postDelayed(this, 100)
         }
     }
@@ -108,7 +106,6 @@ class MainActivity : Activity() {
         pages = PagerLayout(this, listOf(panel, face, music), PAGE_FACE)
         pages.onPageChanged = { page ->
             val now = System.currentTimeMillis()
-            lastTouchMs = now
             if (page == PAGE_MUSIC) {
                 musicSinceMs = now
                 startMusic()
@@ -232,7 +229,6 @@ class MainActivity : Activity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (pages.page == PAGE_MUSIC && (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)) {
-            lastTouchMs = System.currentTimeMillis()
             musicPoller.volumeStep(if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) VOLUME_STEP else -VOLUME_STEP)
             return true
         }
@@ -244,7 +240,6 @@ class MainActivity : Activity() {
 
     @SuppressLint("ClickableViewAccessibility")
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        lastTouchMs = System.currentTimeMillis()
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN ->
                 if (inCorner(ev)) handler.postDelayed(openSettings, CORNER_HOLD_MS)
@@ -263,7 +258,6 @@ class MainActivity : Activity() {
     }
 
     private companion object {
-        const val RETURN_MS = 60_000L
         const val VOLUME_STEP = 5
         const val PAGE_FACE = 1
         const val PAGE_MUSIC = 2
